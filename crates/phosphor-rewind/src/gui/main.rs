@@ -55,6 +55,10 @@ fn main() -> glib::ExitCode {
         let w = have.unwrap_or_else(|| {
             let w = window::Window::new(a);
             WINDOW.with(|x| *x.borrow_mut() = Some(w.clone()));
+            // `--suggest=N` comes from `phosphor-rewind call propose_undo`.
+            if let Some(id) = std::env::args().find_map(|a| a.strip_prefix("--suggest=")?.parse().ok()) {
+                w.suggest(id);
+            }
             w
         });
         w.win.present();

@@ -113,3 +113,7 @@ Phosphor Link (off by default) lets Phosphor or a local model read the timeline 
 ### D28. The NAS and other drives are offered side by side (2026-12-29)
 
 D13 made the NAS the default. In practice a new user has a USB drive or nothing, so connected drives are listed first and the NAS is the last choice in the same list. SFTP as planned.
+
+### D29. Local AI uses the suite's connector (2026-12-29)
+
+`/usr/share/phosphor/tools/phosphor-rewind.json` and `phosphor-rewind call`, as Phosphor Doctor's docs/CONNECTOR.md describes, instead of looking for a socket. The socket stays only as the way to reach a window that's already open. The model may run on another PC, so answers leave out names, addresses, folders, notes and typed commands. `link on` needs a person at a keyboard.

@@ -1,5 +1,7 @@
 # Phosphor Rewind: Testing
 
+All tests below were run by Claude (Anthropic) in containers and a virtual machine, not on a real PC.
+
 ## Automatic, on every push
 
 `cargo fmt`, `cargo clippy -D warnings`, the unit tests, then the self-test with networking removed (`unshare -rn`), on Rocky 10. The self-test makes, damages and restores real files and a real encrypted backup in a temporary folder. CI also makes sure the terminal program links no GTK.
@@ -30,6 +32,7 @@
 | Backup over SSH: no key yet, key, wrong code, server gone | Right message each time |
 | Files with `[ ] * $` and spaces in the name | Backed up and brought back |
 | A backup damaged on purpose | The restore test finds it, and the first page keeps saying so |
+| Phosphor Link: off, on, every tool, an unknown tool, a suggestion into an open and a closed window | Works; nothing personal in the answers |
 | The window, on a real history: undo, setup, backup, restore test, looking inside; 420 px wide | Works. A stand-in gave permission instead of polkit's window |
 
 ## Not yet tested

@@ -6,7 +6,7 @@ use phosphor_rewind::backup::{self, Mood};
 use phosphor_rewind::restic::Stop;
 use phosphor_rewind::settings::{Every, Settings, Target};
 use phosphor_rewind::timeline::{point_title, Moment, Timeline};
-use phosphor_rewind::{bus, log, runner, schedule, secret, selftest, BYLINE, VERSION};
+use phosphor_rewind::{bus, connector, log, runner, schedule, secret, selftest, BYLINE, VERSION};
 use rewind_core::diff::{lines, Mark};
 use rewind_core::etc::{careful, refuse, Diff, Store, What};
 use rewind_core::history::Update;
@@ -40,6 +40,8 @@ Undo updates, bring back settings, and back up your files, encrypted.
   phosphor-rewind backup prove          bring some files back as a test
   phosphor-rewind backup every hour|day|week|off   how often
   phosphor-rewind backup leave          stop; the backup itself stays
+
+  phosphor-rewind link on|off           let Phosphor Local AI read and suggest
 
   UPDATE is a number from the timeline, or last.
   timeline, show and backup status take --json. FILE is a path in /etc.
@@ -77,6 +79,16 @@ fn main() -> ExitCode {
         ["changes", p, q] => number(p).and_then(|p| changes(p, Some(number(q)?))),
         ["diff", p, f] => number(p).and_then(|p| diff(p, f)),
         ["put-back", p, f] => number(p).and_then(|p| put_back(p, f)),
+        ["link", w] => link(w),
+        ["link"] => {
+            println!("Phosphor Link is {}.", if Settings::read().is_ok_and(|s| s.bus) { "on" } else { "off" });
+            Ok(0)
+        }
+        ["call", tool] | ["call", tool, _] => {
+            let v = connector::call(tool, a.get(2).copied().unwrap_or(""));
+            println!("{v}");
+            Ok(i32::from(v["ok"] != true))
+        }
         ["backup", ref rest @ ..] => backups(rest, json),
         _ => Err("I don't know that. Try: phosphor-rewind --help".into()),
     };
@@ -378,6 +390,25 @@ fn put_back(id: i64, f: &str) -> Done {
         println!("To take that back: phosphor-rewind put-back {e} {}", rewind_core::text::quoted(std::slice::from_ref(&f)));
     }
     r
+}
+
+/// A program must not be able to switch this on by itself.
+fn link(w: &str) -> Done {
+    let mut s = Settings::read()?;
+    match w {
+        "off" => s.bus = false,
+        "on" => {
+            println!("Phosphor Local AI, and other programs you run, may then read which packages were updated,\nwhich settings files changed and how your backup stands, and put an update on your screen\nwith the suggestion to undo it. They can't change anything.");
+            if !ask("Allow it?")? {
+                return Ok(1);
+            }
+            s.bus = true;
+        }
+        _ => return Err("link on or link off".into()),
+    }
+    s.save()?;
+    println!("Phosphor Link is {w}.");
+    Ok(0)
 }
 
 // ---- your files ------------------------------------------------------------------

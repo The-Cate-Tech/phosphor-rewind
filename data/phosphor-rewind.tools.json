@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "app": "Phosphor Rewind",
+  "id": "io.github.the_cate_tech.PhosphorRewind",
+  "prefix": "rewind",
+  "about": "Shows what updates changed on this PC and how the backup stands, and suggests undoing an update",
+  "schema": ["/usr/bin/phosphor-rewind", "--tool-schema"],
+  "call": ["/usr/bin/phosphor-rewind", "call"],
+  "asks_user": [],
+  "switch_on": "phosphor-rewind link on"
+}

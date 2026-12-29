@@ -98,6 +98,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.meta
 %{_datadir}/polkit-1/actions/%{app_id}.policy
 %{_datadir}/applications/%{app_id}.desktop
 %{_metainfodir}/%{app_id}.metainfo.xml
+%dir %{_datadir}/phosphor
+%dir %{_datadir}/phosphor/tools
+%{_datadir}/phosphor/tools/phosphor-rewind.json
 %{_mandir}/man1/phosphor-rewind.1*
 %{_datadir}/icons/hicolor/*/apps/%{app_id}.*
 %dir %{_sharedstatedir}/phosphor-rewind

@@ -3,7 +3,8 @@
 //! Phosphor Link: JSON lines over `$XDG_RUNTIME_DIR/phosphor-rewind.sock`, mode 0600,
 //! off by default. Phosphor or a local model can read the timeline and put a suggestion
 //! on your screen. It can't undo, restore or back up anything, and never sees the
-//! recovery code.
+//! recovery code. Programs normally use `phosphor-rewind call` (connector.rs); the socket
+//! is how that reaches a window that is already open.
 //!
 //! Requests: `{"id": 1, "tool": "timeline", "args": {}}`
 //! Replies:  `{"id": 1, "ok": true, "result": ...}` or `{"id": 1, "ok": false, "error": "..."}`

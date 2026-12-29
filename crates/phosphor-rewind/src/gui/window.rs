@@ -7,10 +7,9 @@ use gtk::{gio, glib};
 use phosphor_rewind::bus::{self, Bus, Request};
 use phosphor_rewind::settings::Settings;
 use phosphor_rewind::timeline::{Moment, Timeline};
-use phosphor_rewind::{backup, demo, log, APP_ID, BYLINE, VERSION};
+use phosphor_rewind::{connector, demo, APP_ID, BYLINE, VERSION};
 use rewind_core::etc::Store;
-use rewind_core::text::{day, now};
-use rewind_core::undo;
+use rewind_core::text::day;
 use serde_json::json;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -25,6 +24,8 @@ pub struct Window {
     pub time: RefCell<Rc<Timeline>>,
     /// Something is being changed right now. The window stays until it's done.
     pub busy: Cell<bool>,
+    /// The row to choose once the timeline is read. Two readings can finish in either order.
+    want: RefCell<Option<String>>,
     pub views: adw::ViewStack,
     pub split: adw::NavigationSplitView,
     pub list: gtk::ListBox,
@@ -181,6 +182,7 @@ impl Window {
             bus: RefCell::default(),
             time: RefCell::default(),
             busy: Cell::new(false),
+            want: RefCell::default(),
             views,
             split,
             list,
@@ -267,12 +269,18 @@ impl Window {
     /// Read everything again; `choose` is a row's name.
     pub fn reload(self: &Rc<Self>, choose: Option<String>) {
         let w = self.clone();
-        let old = self.list.selected_row().map(|r| r.widget_name().split('|').next().unwrap_or("").to_string());
+        if choose.is_some() {
+            *self.want.borrow_mut() = choose;
+        }
         let read = || if demo::on() { Ok(demo::timeline()) } else { Timeline::read(&Store::default()) };
         work(read, move |r| match r {
             Ok(t) => {
                 *w.time.borrow_mut() = Rc::new(t);
-                w.fill(choose.or(old));
+                let old = w.list.selected_row().map(|r| r.widget_name().split('|').next().unwrap_or("").to_string());
+                let want = w.want.borrow_mut().take();
+                let asked = want.is_some();
+                w.fill(want.or(old));
+                w.split.set_show_content(asked); // on a narrow window, straight to it
                 w.empty.set_visible_child_name("time");
             }
             Err(e) => {
@@ -352,45 +360,32 @@ impl Window {
         Ok(())
     }
 
+    /// Show one update with the suggestion to undo it. Deciding is up to the person.
+    pub fn suggest(self: &Rc<Self>, id: i64) {
+        self.views.set_visible_child_name("system");
+        self.reload(Some(format!("u{id}")));
+        self.split.set_show_content(true);
+        self.win.present();
+        self.say(&format!("Phosphor suggests undoing update #{id}. Look at it, then decide."));
+    }
+
     fn answer(self: &Rc<Self>, r: Request) {
-        let t = self.time.borrow().clone();
+        if r.tool != "propose_undo" {
+            work(
+                move || connector::read(&r.tool, &r.args).unwrap_or_else(|| bus::err(format!("no such tool: {}", r.tool))),
+                move |v| {
+                    let _ = r.reply.send(v);
+                },
+            );
+            return;
+        }
         let id = r.args["update"].as_i64().unwrap_or(-1);
-        let a = match r.tool.as_str() {
-            "timeline" => {
-                let n = r.args["limit"].as_u64().unwrap_or(20).clamp(1, 100) as usize;
-                bus::ok(json!({
-                    "updates": t.updates.iter().take(n).map(|u| json!({ "update": u.id, "time": u.begin, "what": u.title(), "notable": u.notable(), "by": u.by(), "worked": u.worked })).collect::<Vec<_>>(),
-                    "saved_settings": t.points.iter().rev().take(n).collect::<Vec<_>>(),
-                }))
-            }
-            "update_details" => match t.update(id).cloned() {
-                None => bus::err("No update has that number. Use timeline first"),
-                Some(u) => {
-                    let t = Timeline::clone(&t);
-                    work(
-                        move || {
-                            let plan = undo::installed().and_then(|i| undo::plan(&t.updates, u.id, &i, &undo::running_kernel()));
-                            json!({ "update": u, "settings_changed": t.settings_of(&u, &Store::default()).map(|x| x.2), "undo": plan.ok() })
-                        },
-                        move |v| {
-                            let _ = r.reply.send(bus::ok(v));
-                        },
-                    );
-                    return;
-                }
-            },
-            "propose_undo" if t.update(id).is_none() => bus::err("No update has that number. Use timeline first"),
-            "propose_undo" => {
-                self.views.set_visible_child_name("system");
-                self.reload(Some(format!("u{id}")));
-                self.split.set_show_content(true);
-                self.win.present();
-                self.say(&format!("Phosphor suggests undoing update #{id}. Look at it, then decide."));
-                bus::ok(json!({ "shown": true, "undone": false }))
-            }
-            "backup_status" => bus::ok(json!(backup::status(&self.settings.borrow(), &log::read(), now()))),
-            t => bus::err(format!("no such tool: {t}")),
-        };
-        let _ = r.reply.send(a);
+        let known = self.time.borrow().update(id).is_some();
+        let _ = r.reply.send(if known {
+            self.suggest(id);
+            bus::ok(json!({ "shown": true, "undone": false }))
+        } else {
+            bus::err("No update has that number. Use timeline first")
+        });
     }
 }

@@ -65,6 +65,14 @@ Needs Rust 1.92, Go 1.25, and the development packages of GTK 4.14, libadwaita 1
 
 `PHOSPHOR_REWIND_DEMO=1 phosphor-rewind` shows a made-up PC and changes nothing.
 
+## With Phosphor Local AI
+
+Off until you allow it: `phosphor-rewind link on`. Then Local AI, or another program that runs local models, can read what updates changed and how the backup stands, and put an update on your screen with the suggestion to undo it. It can't undo, restore or back up, and never sees your files, folder names or the recovery code.
+
+## AI assistance
+
+The code, documents and icon of 0.1.0 were written with Claude Opus 5.6 (Anthropic), to Dennis Godowsky's design and decisions. The tests in [TESTING.md](TESTING.md) were run by Claude in containers and a virtual machine. The app itself contains no AI.
+
 ## Docs
 
 [Changelog](CHANGELOG.md), [Decisions](DECISIONS.md), [Architecture](ARCHITECTURE.md), [Privacy](PRIVACY.md), [Security](SECURITY.md), [Testing](TESTING.md), [Licensing](LICENSING.md), [Roadmap](ROADMAP.md), [Open questions](OPEN-QUESTIONS.md)

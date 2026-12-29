@@ -46,6 +46,7 @@ install:
 	install -Dm644 data/$(ID).policy $(DESTDIR)/usr/share/polkit-1/actions/$(ID).policy
 	install -Dm644 data/$(ID).desktop $(DESTDIR)$(PREFIX)/share/applications/$(ID).desktop
 	install -Dm644 data/$(ID).metainfo.xml $(DESTDIR)$(PREFIX)/share/metainfo/$(ID).metainfo.xml
+	install -Dm644 data/phosphor-rewind.tools.json $(DESTDIR)/usr/share/phosphor/tools/phosphor-rewind.json
 	install -Dm644 docs/phosphor-rewind.1 $(DESTDIR)$(PREFIX)/share/man/man1/phosphor-rewind.1
 	install -Dm644 data/icons/hicolor/scalable/apps/$(ID).svg $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/$(ID).svg
 	for s in $(SIZES); do install -Dm644 data/icons/hicolor/$${s}x$$s/apps/$(ID).png $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${s}x$$s/apps/$(ID).png; done
@@ -54,6 +55,7 @@ uninstall:
 	rm -f $(PREFIX)/bin/phosphor-rewind $(LIBEXEC)/phosphor-rewind-window $(LIBEXEC)/phosphor-rewind-helper $(LIBEXEC)/phosphor-rewind/restic
 	rm -f /usr/share/polkit-1/actions/$(ID).policy $(PREFIX)/share/applications/$(ID).desktop
 	rm -f $(PREFIX)/share/metainfo/$(ID).metainfo.xml $(PREFIX)/share/man/man1/phosphor-rewind.1
+	rm -f /usr/share/phosphor/tools/phosphor-rewind.json
 	rm -f $(PREFIX)/share/icons/hicolor/*/apps/$(ID).*
 
 tarballs:

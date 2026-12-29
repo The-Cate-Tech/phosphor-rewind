@@ -4,6 +4,7 @@
 
 pub mod backup;
 pub mod bus;
+pub mod connector;
 pub mod demo;
 pub mod log;
 pub mod restic;

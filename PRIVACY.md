@@ -5,7 +5,7 @@
   - A backup to a NAS goes to that NAS, over SSH. Everything is encrypted before it leaves the PC.
   - "Undo this update" lets dnf look in your own software sources for the older versions.
   - "Check for updates" (the version at the bottom left) lets dnf ask the Phosphor repository.
-- **AI:** none inside. Phosphor Link is off by default, stays on this PC, and gives out the timeline and how the backup stands. Never the contents of files, and never the recovery code.
+- **AI:** none inside. Phosphor Link is off by default, stays on this PC, and gives out which packages were updated, the names of settings files that changed, and how the backup stands. Never what you typed, your folders, where the backup is, the contents of files or the recovery code. If your model runs on another PC, that PC gets these answers.
 - **Proof:** CI runs `phosphor-rewind --selftest` with networking removed (`unshare -rn`).
 
 ## What is kept, and where

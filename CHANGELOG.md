@@ -12,4 +12,4 @@ First release.
 - A monthly restore test that really brings files back and compares them.
 - Bring single files or folders back into a new folder.
 - Everything in the terminal too, without GTK, for when the desktop doesn't start.
-- Phosphor Link for Phosphor and local AI models: read and suggest only, off by default.
+- Phosphor Link for Phosphor Local AI and other local models: read and suggest only, off by default.

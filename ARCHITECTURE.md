@@ -36,4 +36,4 @@
 
 ## Phosphor Link
 
-JSON lines over `$XDG_RUNTIME_DIR/phosphor-rewind.sock` (0600), off by default. Tools: `timeline`, `update_details`, `propose_undo`, `backup_status`. `phosphor-rewind --tool-schema` prints their definitions.
+`/usr/share/phosphor/tools/phosphor-rewind.json` tells Local AI that Rewind is here; `phosphor-rewind call TOOL JSON` answers (`connector.rs`). Off until `phosphor-rewind link on`. A window that's open listens on `$XDG_RUNTIME_DIR/phosphor-rewind.sock` (0600), so `call propose_undo` can use it. Tools: `timeline`, `update_details`, `propose_undo`, `backup_status`. `phosphor-rewind --tool-schema` prints their definitions.
