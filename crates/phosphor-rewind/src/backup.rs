@@ -84,7 +84,11 @@ pub fn probe(s: &Settings, target: &Target) -> Result<(), String> {
         return Ok(());
     }
     // Any code will do to see what's there.
-    match Restic::new(target, "x").and_then(|r| r.open()) {
+    let look = Restic::new(target, "x").and_then(|mut r| {
+        r.cache = false;
+        r.open()
+    });
+    match look {
         Err(Fail::NoBackup) => Ok(()),
         Err(Fail::WrongCode) | Ok(_) => Err(THERE.into()),
         Err(e) => Err(e.to_string()),

@@ -46,7 +46,8 @@ pub fn run() -> i32 {
         let t = Target::Drive { folder: d.join("backup") };
         let code = secret::new_code()?;
         let e = |f: Fail| f.to_string();
-        let r = Restic::new(&t, &code).map_err(e)?;
+        let mut r = Restic::new(&t, &code).map_err(e)?;
+        r.cache = false; // leaves nothing behind
         yes(
             r.open() == Err(Fail::Away(format!("The backup drive isn't connected ({}).", d.join("backup").display()))),
             "a missing drive wasn't noticed",
@@ -61,7 +62,9 @@ pub fn run() -> i32 {
         let p = from.join("[x] * $a.txt").to_string_lossy().into_owned();
         r.restore(&c.snapshot, &p, &to, |_| {}).map_err(e)?;
         yes(std::fs::read_to_string(to.join("[x] * $a.txt")).is_ok_and(|t| t == "keep me"), "the file came back wrong")?;
-        let w = Restic::new(&t, "wrong").map_err(e)?.open();
+        let mut w = Restic::new(&t, "wrong").map_err(e)?;
+        w.cache = false;
+        let w = w.open();
         yes(w == Err(Fail::WrongCode), "a wrong code wasn't refused")
     })();
     say("files are encrypted, checked and brought back", r);

@@ -85,6 +85,8 @@ pub struct Restic {
     program: PathBuf,
     target: Target,
     code: String,
+    /// Keep copies of the backup's lists on this PC, which makes a NAS a lot faster.
+    pub cache: bool,
     pub stop: Stop,
 }
 
@@ -122,12 +124,19 @@ pub struct Node {
 impl Restic {
     pub fn new(target: &Target, code: &str) -> Result<Restic, Fail> {
         target.check().map_err(Fail::Other)?;
-        Ok(Restic { program: program().map_err(Fail::Other)?, target: target.clone(), code: code.into(), stop: Stop::default() })
+        Ok(Restic { program: program().map_err(Fail::Other)?, target: target.clone(), code: code.into(), cache: true, stop: Stop::default() })
     }
 
     fn command(&self, args: &[&str]) -> Command {
         let mut c = Command::new(&self.program);
-        c.arg("--json").arg("--cache-dir").arg(cache_dir().join("restic"));
+        c.arg("--json");
+        // restic gives up if it can't make this folder. It's only there for speed.
+        let dir = cache_dir().join("restic");
+        if self.cache && std::fs::create_dir_all(&dir).is_ok() && writable(&dir) {
+            c.arg("--cache-dir").arg(dir);
+        } else {
+            c.arg("--no-cache");
+        }
         if let Target::Nas { .. } = self.target {
             // Never stop at a question nobody sees; a new NAS is remembered, a changed one refused.
             c.args([
@@ -213,6 +222,8 @@ impl Restic {
         let said: Vec<String> = err
             .lines()
             .map(|l| serde_json::from_str::<Value>(l).ok().and_then(|v| v["message"].as_str().map(str::to_string)).unwrap_or_else(|| l.to_string()))
+            // An unexpected error comes with the names of restic's own functions under it.
+            .flat_map(|m| m.lines().filter(|l| !internal(l)).map(str::to_string).collect::<Vec<_>>())
             .map(|l| l.trim_start_matches("Fatal: ").trim().to_string())
             .filter(|l| !l.is_empty())
             .collect();
@@ -435,6 +446,15 @@ impl Restic {
     }
 }
 
+fn writable(p: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    std::ffi::CString::new(p.as_os_str().as_bytes()).is_ok_and(|c| unsafe { libc::access(c.as_ptr(), libc::W_OK | libc::X_OK) } == 0)
+}
+
+fn internal(l: &str) -> bool {
+    l.starts_with('\t') || (!l.contains(' ') && ["github.com/", "main.", "runtime.", "os.", "syscall."].iter().any(|p| l.starts_with(p)))
+}
+
 /// Only what restic itself hands out as a name.
 fn id(s: &str) -> Result<(), Fail> {
     let ok = s.len() >= 8 && s.bytes().all(|b| b.is_ascii_hexdigit());
@@ -461,12 +481,14 @@ mod tests {
     #[test]
     fn plain_reasons() {
         let nas = Target::Nas { user: "dan".into(), host: "vault".into(), port: 2222, folder: "b".into() };
-        let r = Restic { program: "x".into(), target: nas, code: String::new(), stop: Stop::default() };
+        let r = Restic { program: "x".into(), target: nas, code: String::new(), cache: false, stop: Stop::default() };
         let f = |c, t: &str| r.fail((Some(c), t.into())).to_string();
         assert!(f(1, "subprocess ssh: dan@vault: Permission denied (publickey,password).\nFatal: unable to open")
             .contains("ssh-copy-id -p 2222 dan@vault"));
         assert!(f(1, "ssh: connect to host vault port 22: No route to host").contains("doesn't answer"));
         assert_eq!(r.fail((Some(12), "x".into())), Fail::WrongCode);
         assert_eq!(f(1, r#"{"message_type":"exit_error","code":1,"message":"Fatal: odd"}"#), "odd");
+        let deep = "mkdir /x: permission denied\ngithub.com/restic/restic/internal/backend/cache.New\n\t/builddir/cache.go:89\nmain.main\n\t/builddir/main.go:1\nruntime.goexit\n\t/usr/lib/asm.s:1771";
+        assert_eq!(f(1, deep), "mkdir /x: permission denied");
     }
 }
