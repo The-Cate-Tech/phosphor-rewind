@@ -8,16 +8,18 @@ GPL-3.0-or-later. Copyright (C) 2026 Dennis Walter Godowsky. The names "Phosphor
 
 - Third-party tools are called as separate programs where possible, never linked unless their licence is compatible and recorded here.
 - GPL-2.0-only tools are only ever called as separate programs.
-- Nothing proprietary is bundled or redistributed. Where a proprietary component is needed, the app points to the vendor or distro source and shows its licence before install.
+- Nothing proprietary is bundled or redistributed.
 - Model weights are never bundled; users load their own.
 
-## Dependencies and notes (from planning; verify each before use)
+## What's used (checked 2026-12-29)
 
-- restic is BSD-2-Clause. Call it as a separate program, or use its repository format through a library with a compatible licence. Record which in LICENSING.md.
-- rsync is GPL-3.0-or-later. Call it as a separate program.
+| What | Licence | How |
+|---|---|---|
+| restic 0.19.1 | BSD-2-Clause | Separate program. The RPM carries a copy built from source, with its 79 Go modules (Apache-2.0, MIT, BSD, one MPL-2.0). All texts are in `RESTIC-LICENSES.txt` in the package |
+| Rust crates | MIT, Apache-2.0, Unlicense, Unicode-3.0 | Compiled in; listed in [THIRD-PARTY.md](THIRD-PARTY.md) |
+| GTK 4, libadwaita | LGPL-2.1-or-later | From the system, linked dynamically by the window only |
+| SQLite | Public domain | From the system, linked dynamically |
+| dnf, rpm, polkit, systemd, OpenSSH, sudo, util-linux, libsecret, glib2 | Their own | From the system, called as separate programs |
+| Inter | OFL-1.1 | Only the outlines of six letters, in the icon |
 
-## To verify before code
-
-- [ ] Every item above checked against its current upstream licence file, with the date checked.
-- [ ] Every Rust crate or Python package added gets a row here: name, licence, how it's used.
-- [ ] Bundled fonts: Inter (OFL) and any others, with their licence files.
+rsync isn't used in 0.1.

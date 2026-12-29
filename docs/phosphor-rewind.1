@@ -1,0 +1,89 @@
+.TH PHOSPHOR-REWIND 1 "2026-12-29" "Phosphor Rewind 0.1.0"
+.SH NAME
+phosphor-rewind \- undo updates, bring back settings, and back up your files
+.SH SYNOPSIS
+.B phosphor-rewind
+[\fICOMMAND\fR]
+.SH DESCRIPTION
+Without a command, opens the window. Every change shows what it will do and asks first.
+.SH YOUR SYSTEM
+.TP
+.B timeline \fR[\fINUMBER\fR]
+What changed on this PC, newest first.
+.TP
+.BI show " UPDATE"
+One update: its packages, and the settings that changed during it.
+.TP
+.BI undo " UPDATE"
+Undo an update. Shows the plan, looks whether the older versions can still be had, then asks.
+.TP
+.B points
+The moments whose settings (everything in /etc) were saved.
+.TP
+.B save \fR[\fINOTE\fR]
+Save the settings now.
+.TP
+.BI changes " POINT \fR[\fIPOINT\fR]"
+Files that are different since a point, or between two.
+.TP
+.BI diff " POINT FILE"
+The lines that changed in one file since then.
+.TP
+.BI put-back " POINT FILE"
+Put one file back as it was. The way it is now is saved first.
+.SH YOUR FILES
+.TP
+.B backup
+Back up now.
+.TP
+.B backup setup
+Choose where, and get a recovery code.
+.TP
+.B backup connect
+Use a backup that exists already.
+.TP
+.B backup status\fR, \fBlist
+How things stand; all backups.
+.TP
+.BI "backup files" " BACKUP \fR[\fIFOLDER\fR]"
+What's in one.
+.TP
+.BI "backup restore" " BACKUP PATH \fR[\fIINTO\fR]"
+Bring a file or folder back, into a new folder. Never replaces anything.
+.TP
+.B backup prove
+Read part of the backup, bring some files back and compare them.
+.TP
+.B backup every hour\fR|\fBday\fR|\fBweek\fR|\fBoff
+How often a backup is made.
+.TP
+.B backup leave
+Stop. The backup itself stays.
+.SH OPTIONS
+.TP
+.B \-\-json
+For timeline, show and backup status.
+.TP
+.B \-\-selftest
+Does this copy work here? Changes nothing.
+.TP
+.B \-\-tool\-schema
+What Phosphor Link offers to local AI models.
+.SH ENVIRONMENT
+.TP
+.B PHOSPHOR_REWIND_CODE_FILE
+On a machine without a keyring: a file with the recovery code that only you can read.
+.SH FILES
+.TP
+.I /var/lib/phosphor-rewind
+The saved settings, and what was changed.
+.TP
+.I ~/.config/phosphor-rewind/settings.json
+Settings.
+.TP
+.I ~/.local/share/phosphor-rewind
+The log of backups.
+.SH EXIT STATUS
+0 done, 1 not done, 3 backed up but some files couldn't be read.
+.SH AUTHOR
+Dennis Godowsky (Cate-Tech). https://github.com/The-Cate-Tech/phosphor-rewind

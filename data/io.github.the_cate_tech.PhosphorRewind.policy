@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!--
+  Phosphor Rewind's helper: one action per job. pkexec picks the action by the program
+  and its first argument (exec.argv1). Every one needs an administrator's password, and
+  only saving a copy keeps the permission for a few minutes.
+-->
+<policyconfig>
+  <vendor>Cate-Tech</vendor>
+  <vendor_url>https://github.com/The-Cate-Tech/phosphor-rewind</vendor_url>
+  <icon_name>io.github.the_cate_tech.PhosphorRewind</icon_name>
+  <action id="io.github.the_cate_tech.PhosphorRewind.snapshot">
+    <description>Save a copy of the system's settings</description>
+    <message>Phosphor Rewind needs your permission to save a copy of the system's settings.</message>
+    <defaults>
+      <allow_any>auth_admin_keep</allow_any>
+      <allow_inactive>auth_admin_keep</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/phosphor-rewind-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">snapshot</annotate>
+  </action>
+  <action id="io.github.the_cate_tech.PhosphorRewind.restore-file">
+    <description>Put one of the system's settings files back</description>
+    <message>Phosphor Rewind needs your permission to put a settings file back as it was.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/phosphor-rewind-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">restore-file</annotate>
+  </action>
+  <action id="io.github.the_cate_tech.PhosphorRewind.undo-update">
+    <description>Undo an update</description>
+    <message>Phosphor Rewind needs your permission to undo an update.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/phosphor-rewind-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">undo-update</annotate>
+  </action>
+</policyconfig>

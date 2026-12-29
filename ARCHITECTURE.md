@@ -1,47 +1,39 @@
 # Phosphor Rewind: Architecture
 
-Planned design. Nothing here is built yet; update this file as code lands.
-
-## Stack
-
-Rust + GTK4/libadwaita, plus a polkit helper.
-
 ## Parts
 
-- **Window** (`phosphor-rewind`): GTK4/libadwaita in the Phosphor Modern look.
-- **CLI** (`phosphor-rewind <command>`): plain text on the same engine. `--selftest`, `--tool-schema`, `--version` always exist.
-- **Engine**: the deterministic core. Everything the app knows comes from here, never from a model.
-- **Helper** (`phosphor-rewind-helper`): the only part that runs as root, started by polkit for one narrow job at a time. Each job is journaled.
-- **Bus** (off by default): JSON lines over `$XDG_RUNTIME_DIR/phosphor-rewind.sock`. `phosphor-rewind --tool-schema` prints OpenAI-style function definitions so Phosphor or any local model runner can find the tools.
-
-## Where things will live
-
-| What | Where |
+| Part | What |
 |---|---|
-| Settings | `~/.config/phosphor-rewind/` |
-| App data and the change journal | `~/.local/share/phosphor-rewind/journal.jsonl` |
-| Cache (safe to delete) | `~/.cache/phosphor-rewind/` |
-| Phosphor bus socket (off by default) | `$XDG_RUNTIME_DIR/phosphor-rewind.sock` (mode 0600) |
-| polkit actions | `io.github.the_cate_tech.PhosphorRewind.<job>`, one per job, in `/usr/share/polkit-1/actions/io.github.the_cate_tech.PhosphorRewind.policy` |
-| /etc snapshots | `/var/lib/phosphor-rewind/etc-snapshots/` |
-| dnf hook | installed by the package; exact location depends on the dnf version (see DECISIONS) |
-| Backup schedule | `~/.config/systemd/user/phosphor-rewind-backup.timer` |
+| `crates/rewind-core` | The engine. `history.rs` reads dnf's database, `undo.rs` makes the plan, `etc.rs` keeps the copies of /etc, `diff.rs` compares files, `journal.rs` is root's log |
+| `crates/phosphor-rewind-helper` | The only part that runs as root: `snapshot`, `restore-file`, `undo-update`, and `trigger before/after` for rpm |
+| `crates/phosphor-rewind` | The terminal program (`main.rs`, no GTK), the window (`gui/`), and what they share: `backup.rs`, `restic.rs`, `secret.rs`, `schedule.rs`, `runner.rs`, `bus.rs` |
+| `packaging/rpm` | The spec, with the two rpm triggers |
 
-## Phosphor and local models
+## How an update is recorded
 
-- The model summarises an update in human words ("this update changed your graphics driver and 3 security fixes") from the dnf data, and explains a config diff.
-- Bus tools: `timeline`, `snapshot_now`, `propose_restore`, `backup_status`. Doctor can ask Rewind for "what changed since it last worked".
-- Fence: restores are always proposed and previewed. The backup encryption password is never sent over the bus.
+1. rpm runs `phosphor-rewind-helper trigger before`. /etc is saved.
+2. The update happens. dnf or PackageKit writes it in `/var/lib/dnf/history.sqlite`.
+3. rpm runs `trigger after`. /etc is saved again; the same contents are stored once.
+4. The timeline puts the update and its two points together by time.
 
-Planned bus tools: `timeline`, `snapshot_now`, `propose_restore`, `backup_status`.
+## How an update is undone
 
-**Fence:** restores are always proposed and previewed. The backup encryption password is never sent over the bus.
+1. Your account reads the history and `rpm -qa`, and makes a plan.
+2. dnf looks, as your account, whether the older versions can be had.
+3. You say yes, polkit asks for a password, and the helper makes the same plan again. Not the same: it stops.
+4. `dnf history replay` carries out exactly that plan.
 
-The model transport is a loopback llama-server or a running Phosphor, both off by default. Models are user-loaded GGUFs and never bundled.
+## The store in `/var/lib/phosphor-rewind`
 
-## Suite connections
+| Name | What |
+|---|---|
+| `index.jsonl` | One line per point |
+| `objects/ab/cdef...` | File contents by SHA-256. 0644 for public files, 0600 for private ones |
+| `public/<state>.json` | The list of files, as everyone may see it |
+| `private/<state>.json` | The full list, with owners, permissions and SELinux labels |
+| `salt` | Root's secret for the marks of private files |
+| `journal.jsonl` | What Rewind changed |
 
-- Vault (shares the restic engine; the NAS is the default target)
-- Doctor (asks Rewind what changed)
-- Disk ("back this up now")
-- petra-setup (newcomer profile)
+## Phosphor Link
+
+JSON lines over `$XDG_RUNTIME_DIR/phosphor-rewind.sock` (0600), off by default. Tools: `timeline`, `update_details`, `propose_undo`, `backup_status`. `phosphor-rewind --tool-schema` prints their definitions.

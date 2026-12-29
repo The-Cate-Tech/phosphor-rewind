@@ -1,77 +1,74 @@
 # Phosphor Rewind
 
-Rollback before updates go wrong, plus encrypted backups of your files to a drive or NAS.
+<img src="data/icons/hicolor/256x256/apps/io.github.the_cate_tech.PhosphorRewind.png" width="112" align="right" alt="">
 
-> **Status: planning.** No code yet. This repo holds the goals, decisions and plans so the idea is fully written down before development starts. Part of the [Phosphor suite](https://github.com/The-Cate-Tech/phosphor-suite) by Cate-Tech.
+Undo updates, bring back settings, and back up your files, encrypted. For Rocky, RHEL and AlmaLinux 10. Part of the [Phosphor suite](https://github.com/The-Cate-Tech/phosphor-suite) by Cate-Tech.
 
-## End goal
+![Every update as a line in time](docs/screenshots/timeline.png)
 
-Any update or change on the PC can be undone, and your files are backed up encrypted to a drive or the NAS with proof that they restore, without needing btrfs or knowing what restic is.
+## What it does
 
-## What it will do
+**Your system**
+- Shows every update as a line in time, from GNOME Software and from dnf, and takes a whole one back.
+- Works on Rocky's ordinary installation. No btrfs, no special drive layout.
+- Saves the system's settings (/etc) before and after every update. You can read what changed in a file and put that one file back.
 
-- Works on Rocky's default layout. Rocky installs XFS on plain LVM, where btrfs-style snapshots don't exist, so Rewind uses tiers:
-  1. Package rewind: dnf history, shown as a timeline ("Tuesday: 14 packages updated, kernel 6.x"). Undo whole updates in one click.
-  2. Config snapshots of /etc before every update, with a plain-English diff of what changed.
-  3. Full system copies: rsync with hard links to another drive (Timeshift-style). Works on any filesystem.
-  4. Native snapshots: only when btrfs or thin LVM is detected.
-- Automatic pre-update snapshot, by hooking dnf so every update gets a rewind point with no thought. Check which dnf the target ships before writing the hook.
-- File backups with restic (encrypted, deduplicated) to a second drive or the NAS. The UI says "your files" vs "your system" so newcomers understand the difference.
-- Restore test: a monthly "prove the backup restores" check, not just "backup succeeded".
+**Your files**
+- Backs them up, encrypted, to another drive or to a NAS over SSH, by itself.
+- Once a month it really brings some files back and compares them, to prove that the backup works.
+- The format is [restic](https://restic.net)'s, so you can get your files back without Rewind too.
 
-## First release (v0.1)
+**Always**
+- Shows what will change, and asks. What it changes can be taken back.
+- Has a terminal mode without GTK, for when an update broke the desktop: `phosphor-rewind undo last`.
+- No telemetry, no account.
 
-- Package timeline plus undo of a whole transaction.
-- /etc snapshots before updates, with a diff and restore of single files.
-- restic file backups to a chosen drive or the NAS, with a schedule (systemd user timer) and a restore browser.
+## What it can't do
 
-See [ROADMAP.md](ROADMAP.md) for what comes after.
+- **Undo needs the older versions to still be in your software sources.** Rewind looks before it starts and says so. After a new point release (10.3 to 10.4) many are gone.
+- It isn't a copy of your whole system. If the drive dies, you install Rocky again and bring your files back.
+- Undoing an update doesn't touch settings files. You put those back one by one.
+- Accounts and passwords are shown as changed, but not put back: an old piece could lock you out.
+- Updates from before Rewind was installed can be undone, but their settings weren't saved.
 
-## How it fits the suite
+## Install
 
-Group: **Newcomer rescue**.
+```bash
+sudo dnf install https://the-cate-tech.github.io/phosphor-packages/phosphor-repo.rpm
+sudo dnf install phosphor-rewind
+```
 
-- Vault (shares the restic engine; the NAS is the default target)
-- Doctor (asks Rewind what changed)
-- Disk ("back this up now")
-- petra-setup (newcomer profile)
+## In the terminal
 
-Every Phosphor app follows the same rules: zero telemetry, works fully without AI, a local model may only propose and a person approves, GPL-3.0-or-later, RHEL/Rocky 10+ first.
+```
+phosphor-rewind timeline            what changed on this PC
+phosphor-rewind show last           one update in full
+phosphor-rewind undo last           undo it: shows the plan, then asks
+phosphor-rewind save "before X"     save the settings now
+phosphor-rewind changes 12          files that differ since point 12
+phosphor-rewind put-back 12 fstab   put one back
+phosphor-rewind backup setup        choose where, get a recovery code
+phosphor-rewind backup              back up now
+phosphor-rewind backup prove        test that it comes back
+```
 
-## Where things will live
+`phosphor-rewind --help` has the rest.
 
-| What | Where |
-|---|---|
-| Settings | `~/.config/phosphor-rewind/` |
-| App data and the change journal | `~/.local/share/phosphor-rewind/journal.jsonl` |
-| Cache (safe to delete) | `~/.cache/phosphor-rewind/` |
-| Phosphor bus socket (off by default) | `$XDG_RUNTIME_DIR/phosphor-rewind.sock` (mode 0600) |
-| polkit actions | `io.github.the_cate_tech.PhosphorRewind.<job>`, one per job, in `/usr/share/polkit-1/actions/io.github.the_cate_tech.PhosphorRewind.policy` |
-| /etc snapshots | `/var/lib/phosphor-rewind/etc-snapshots/` |
-| dnf hook | installed by the package; exact location depends on the dnf version (see DECISIONS) |
-| Backup schedule | `~/.config/systemd/user/phosphor-rewind-backup.timer` |
+## Build
 
-## Identity
+```bash
+make && make restic && make test
+sudo make install
+```
 
-- Command: `phosphor-rewind`
-- App ID: `io.github.the_cate_tech.PhosphorRewind`
-- Repo: `The-Cate-Tech/phosphor-rewind`
+Needs Rust 1.92, Go 1.25, and the development packages of GTK 4.14, libadwaita 1.5 and SQLite. Settings are saved around updates only with the RPM, because rpm's own trigger does it.
+
+`PHOSPHOR_REWIND_DEMO=1 phosphor-rewind` shows a made-up PC and changes nothing.
 
 ## Docs
 
-| File | What's in it |
-|---|---|
-| [ROADMAP.md](ROADMAP.md) | v0.1 scope, what comes later, milestones |
-| [DECISIONS.md](DECISIONS.md) | Every decision so far, numbered, with the reason |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, parts, paths, how Phosphor connects |
-| [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | What must be decided before code |
-| [LICENSING.md](LICENSING.md) | Licence, every dependency and how it's used |
-| [PRIVACY.md](PRIVACY.md) | Exactly what touches the network, and what never does |
-| [TESTING.md](TESTING.md) | The manual and CI test plan |
-| [docs/HANDOFF.md](docs/HANDOFF.md) | The original planning brief, kept as written |
-| [docs/ICON.md](docs/ICON.md) | Icon spec |
-| [CHANGELOG.md](CHANGELOG.md), [TRADEMARKS.md](TRADEMARKS.md) | History, name and icon rules |
+[Changelog](CHANGELOG.md), [Decisions](DECISIONS.md), [Architecture](ARCHITECTURE.md), [Privacy](PRIVACY.md), [Security](SECURITY.md), [Testing](TESTING.md), [Licensing](LICENSING.md), [Roadmap](ROADMAP.md), [Open questions](OPEN-QUESTIONS.md)
 
 ## Licence
 
-GPL-3.0-or-later. Copyright (C) 2026 Dennis Walter Godowsky. See [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).
+GPL-3.0-or-later. Copyright (C) 2026 Dennis Walter Godowsky. See [LICENSE](LICENSE) and [TRADEMARKS.md](TRADEMARKS.md).

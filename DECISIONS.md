@@ -52,4 +52,64 @@ NAS management is a separate app, Phosphor Vault, which shares Rewind's restic e
 
 ### D13. The NAS is the default file-backup target, over SFTP (restic's sftp backend) to the Vault host on Tailscale or the LAN (2026-12-20)
 
-No further detail.
+See D28 for how it is offered.
+
+### D14. The recovery code lives in the keyring, and a copy outside the PC is required (Dennis, 2026-12-29)
+
+Scheduled backups can't run if a password has to be typed. So Rewind makes a strong code itself (30 letters and digits, 148 bits), keeps it in the desktop's keyring, and doesn't start the backup until the last five letters were typed from a copy made elsewhere. Losing the PC must not mean losing the backup. Settles the last open question.
+
+### D15. Settings are saved by an rpm trigger, not a dnf plugin (2026-12-29)
+
+The plan was a dnf hook. But GNOME Software updates through PackageKit, which doesn't load dnf's Python plugins, so it would have missed the updates most people do. An rpm transaction trigger (`%transfiletriggerun` and `%transfiletriggerin`) is run by rpm itself, for every tool. Tested on Rocky 10.3: it runs before the first file changes, and a failing one doesn't stop an update. A transaction that only adds packages has no "before" trigger; the point before it is then the last one made.
+
+### D16. /etc is stored by checksum, and what's public stays public (2026-12-29)
+
+Each file's contents are kept once. A point takes about 0.2 seconds and a few KB when little changed. What any account may read in /etc may be read in the saved copy, so looking needs no password. Private files are kept for root only; others see their name and "it changed", through a mark made with a secret of root's so the contents can't be guessed from it. Names inside private folders aren't shown at all. The newest 80 automatic points and 40 made by hand are kept.
+
+### D17. An undo is a fixed plan (2026-12-29)
+
+Rewind works out which packages would change, shows them, and hands exactly that list to `dnf history replay`, which stops if anything else would change. `dnf history undo` would silently widen the change. The helper works the plan out again by itself and refuses if it isn't the one that was shown. A larger undo is left to dnf in a terminal, and Rewind gives the command.
+
+### D18. Only from the newest to the oldest (2026-12-29)
+
+If a package was changed again by a later update, Rewind names that update instead of guessing. It also refuses to remove the kernel that's running, or what it needs to work itself.
+
+### D19. No undo is promised that can't be kept (2026-12-29)
+
+Older versions have to be in the software sources still. Rewind looks before it offers the button "Undo it". After a new point release (10.3 to 10.4) many older versions are gone. Keeping replaced packages on the drive would solve that and is on the roadmap.
+
+### D20. Accounts and passwords aren't put back (2026-12-29)
+
+`passwd`, `shadow`, `group` and their like, the machine's identity and the SELinux policy have to fit together. One old piece can lock everyone out. Rewind shows that they changed and refuses to put them back. An old sudoers file is checked with `visudo` first.
+
+### D21. Everything can be taken back, also taking back (2026-12-29)
+
+Before a file is put back, the way it is now is saved. A file from a backup goes into a new folder and never replaces anything.
+
+### D22. restic is carried, and the system's is preferred (2026-12-29)
+
+Rocky has restic only in EPEL, and the suite's rule is that every requirement is in BaseOS or AppStream. The RPM builds restic 0.19.1 from its source, privately in `/usr/libexec/phosphor-rewind`. A restic 0.17 or newer from the system is used instead when there is one. The format is restic's own, so the files can be brought back without Rewind.
+
+### D23. "Backed up" is proven, not assumed (2026-12-29)
+
+Once a month: check the structure, read a twelfth of the data (all of it over a year), and bring up to 30 random files back and compare them with the originals. A failed test stays on the first page until a test passes, whatever later backups say.
+
+### D24. The timer looks every hour and works when something is due (2026-12-29)
+
+A daily timer would miss its moment when the drive is unplugged or the laptop sleeps. After three missed periods, and at least three days, a notification says so, once a day.
+
+### D25. The terminal program links no GTK (2026-12-29)
+
+Same as Doctor. An update that broke the desktop is exactly when undo is needed.
+
+### D26. RPM only in 0.1 (2026-12-29)
+
+Undo needs a root helper and rpm's trigger, which an AppImage or Flatpak can't install. Narrows D5; follows the suite rule that the RPM in the Phosphor repository is the release.
+
+### D27. No model inside Rewind yet (2026-12-29)
+
+Phosphor Link (off by default) lets Phosphor or a local model read the timeline and put an update on the screen with the suggestion to undo it. It can't undo, restore or back up, and never gets the recovery code.
+
+### D28. The NAS and other drives are offered side by side (2026-12-29)
+
+D13 made the NAS the default. In practice a new user has a USB drive or nothing, so connected drives are listed first and the NAS is the last choice in the same list. SFTP as planned.

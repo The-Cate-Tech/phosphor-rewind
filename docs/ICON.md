@@ -1,5 +1,5 @@
 # Phosphor Rewind: Icon
 
-a black cassette tape with white reel and window outlines, "Rewind" in green on the label strip.
+A black cassette tape on the suite's dark tile: light edges, the window with two reels, and "Rewind" in phosphor green on the label strip.
 
-Rules (suite design guide): one real object drawn black and modern with white accent lines, the word in phosphor green, Inter Bold, centred. Readable at 48 px; at 16 and 24 px the word may be dropped. Built by `tools/make-icon.py` into SVG plus every PNG size, installed into hicolor and baked into the AppImage.
+Rules (suite design guide): one real object drawn black and modern with white accent lines, the word in phosphor green, Inter ExtraBold, centred. At 16 to 32 px the word is dropped and the reels turn green. `scripts/make-icon.py` writes the SVG and every PNG size.

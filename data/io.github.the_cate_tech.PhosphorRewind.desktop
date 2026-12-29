@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Phosphor Rewind
+GenericName=Undo and backup
+Comment=Undo an update, bring back settings, and back up your files
+Exec=phosphor-rewind
+Icon=io.github.the_cate_tech.PhosphorRewind
+Terminal=false
+Categories=System;
+Keywords=undo;rollback;restore;backup;update;downgrade;snapshot;settings;etc;recover;history;
+StartupNotify=true
+StartupWMClass=io.github.the_cate_tech.PhosphorRewind

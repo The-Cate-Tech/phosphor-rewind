@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.the_cate_tech.PhosphorRewind</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Phosphor Rewind</name>
+  <summary>Undo updates and back up your files</summary>
+  <developer id="io.github.the_cate_tech">
+    <name>Dennis Godowsky (Cate-Tech)</name>
+  </developer>
+  <description>
+    <p>
+      An update broke something? Rewind shows every update as a line in time, and takes a
+      whole one back after showing you exactly what will change. It works on an ordinary
+      installation: no special drive layout needed.
+    </p>
+    <ul>
+      <li>See what each update changed: packages, kernel, graphics driver, and settings files</li>
+      <li>The system's settings are saved before and after every update, also ones from Software</li>
+      <li>Read what changed inside a settings file, and put that one file back</li>
+      <li>Back up your files, encrypted, to another drive or a NAS, every day by itself</li>
+      <li>Once a month Rewind really brings some files back, to prove that the backup works</li>
+      <li>Works in a text console too, for when the desktop doesn't start</li>
+    </ul>
+    <p>
+      Undoing needs the older versions to still be in your software sources. If they aren't,
+      Rewind says so before anything changes. No account and no telemetry.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.the_cate_tech.PhosphorRewind.desktop</launchable>
+  <provides>
+    <binary>phosphor-rewind</binary>
+  </provides>
+  <url type="homepage">https://github.com/The-Cate-Tech/phosphor-rewind</url>
+  <url type="bugtracker">https://github.com/The-Cate-Tech/phosphor-rewind/issues</url>
+  <url type="vcs-browser">https://github.com/The-Cate-Tech/phosphor-rewind</url>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Every update as a line in time, and one button to undo it</caption>
+      <image type="source" width="1060" height="740">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-rewind/main/docs/screenshots/timeline.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Your files, encrypted on a drive or NAS, with proof that they come back</caption>
+      <image type="source" width="1060" height="740">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-rewind/main/docs/screenshots/files.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>What changed inside a settings file, and the way back</caption>
+      <image type="source" width="1060" height="740">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-rewind/main/docs/screenshots/settings-file.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#8ff0b5</color>
+    <color type="primary" scheme_preference="dark">#17613c</color>
+  </branding>
+  <releases>
+    <release version="0.1.0" date="2026-12-29">
+      <description>
+        <p>First release: a timeline of updates with undo, saved system settings around every update, encrypted file backups to a drive or NAS with a monthly restore test, and the same in the terminal.</p>
+      </description>
+    </release>
+  </releases>
+</component>
