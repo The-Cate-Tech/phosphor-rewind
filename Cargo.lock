@@ -573,7 +573,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-rewind"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gtk4",
  "libadwaita",
@@ -586,7 +586,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-rewind-helper"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libc",
  "rewind-core",
@@ -634,7 +634,7 @@ dependencies = [
 
 [[package]]
 name = "rewind-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libc",
  "rusqlite",

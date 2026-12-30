@@ -44,4 +44,15 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/phosphor-rewind-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">undo-update</annotate>
   </action>
+  <action id="io.github.the_cate_tech.PhosphorRewind.keep-rules">
+    <description>Change which older packages are kept</description>
+    <message>Phosphor Rewind needs your permission to change which older packages are kept.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/phosphor-rewind-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">keep-rules</annotate>
+  </action>
 </policyconfig>

@@ -8,7 +8,8 @@ use crate::work;
 use adw::prelude::*;
 use gtk::glib;
 use phosphor_rewind::{demo, runner, APP_ID, BYLINE, HOME_PAGE, VERSION};
-use rewind_core::text::{tame, when};
+use rewind_core::keep::Shelf;
+use rewind_core::text::{count, size, tame, when};
 use rewind_core::{journal, STATE};
 use std::cell::Cell;
 use std::process::Command;
@@ -154,6 +155,56 @@ pub fn settings(w: &Rc<Window>) {
     });
     l.append(&link);
     b.append(&l);
+
+    b.append(&text("OLDER PACKAGES", "section"));
+    let (rules, st) = (Shelf::default().rules(), Shelf::default().status());
+    let l = rows();
+    let on = adw::SwitchRow::builder()
+        .title("Keep what updates replace")
+        .subtitle("So an update can still be undone after a new point release, and without the internet.")
+        .active(rules.on)
+        .build();
+    let gb = adw::SpinRow::with_range(1.0, 200.0, 1.0);
+    gb.set_title("At most, in GB");
+    gb.set_value(rules.limit_gb as f64);
+    gb.set_subtitle(&glib::markup_escape_text(&if demo::on() {
+        "214 older packages kept, 1.9 GB".into()
+    } else {
+        format!("{} kept, {}", count(st.packages, "older package"), size(st.bytes))
+    }));
+    on.bind_property("active", &gb, "sensitive").sync_create().build();
+    l.append(&on);
+    l.append(&gb);
+    b.append(&l);
+    if !st.note.is_empty() {
+        b.append(&text(&st.note, "warn"));
+    }
+    let go = crate::window::button("Save", "", |_| {});
+    go.set_halign(gtk::Align::End);
+    go.set_sensitive(false);
+    let changed = {
+        let (on, gb, go) = (on.clone(), gb.clone(), go.clone());
+        move || go.set_sensitive(on.is_active() != rules.on || gb.value() as u32 != rules.limit_gb)
+    };
+    let c = changed.clone();
+    on.connect_active_notify(move |_| c());
+    gb.connect_value_notify(move |_| changed());
+    let (w1, d1) = (w.clone(), d.clone());
+    go.connect_clicked(move |_| {
+        d1.close();
+        if demo::on() {
+            return w1.say("This is the demo, so nothing was changed.");
+        }
+        let (w2, on, n) = (w1.clone(), on.is_active(), gb.value() as u32);
+        work(
+            move || runner::keep_rules(on, n, false),
+            move |r| match r {
+                Ok(d) => w2.say(&d.output),
+                Err(e) => tell(&w2, "Nothing was changed", &e),
+            },
+        );
+    });
+    b.append(&go);
     b.append(&text("No telemetry, no account, no crash reports. Backup settings are under \"Your files\".", "caption dim-label"));
     d.present(Some(&w.win));
 }

@@ -1,0 +1,11 @@
+[Unit]
+Description=Look after the kept packages once a day, for Phosphor Rewind
+
+[Timer]
+OnActiveSec=5min
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

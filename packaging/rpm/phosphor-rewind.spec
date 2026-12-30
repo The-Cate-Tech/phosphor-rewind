@@ -3,7 +3,7 @@
 #
 # RPM for RHEL 10 / Rocky 10 / AlmaLinux 10. Built offline from the vendored
 # tarball, which carries this spec:
-#   rpmbuild -ta phosphor-rewind-0.1.0-vendored.tar.gz
+#   rpmbuild -ta phosphor-rewind-0.2.0-vendored.tar.gz
 %global debug_package %{nil}
 # restic is carried; EPEL's own package must stay installable next to this one.
 %global _build_id_links none
@@ -14,7 +14,7 @@
 %global __requires_exclude_from ^%{_libexecdir}/phosphor-rewind-window$
 
 Name:           phosphor-rewind
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Undo updates, bring back settings, and back up your files, encrypted
 # The first part is Rewind with its Rust crates (THIRD-PARTY.md), the second is restic
@@ -33,11 +33,15 @@ BuildRequires:  pkgconfig(gtk4) >= 4.14
 BuildRequires:  pkgconfig(libadwaita-1) >= 1.5
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
+BuildRequires:  systemd-rpm-macros
 
 Provides:       bundled(restic) = %{restic_version}
 
 Requires:       hicolor-icon-theme
 Requires:       dnf
+# dnf download, and the list of kept packages
+Requires:       dnf-plugins-core
+Requires:       createrepo_c
 Requires:       polkit
 Requires:       systemd
 # lsblk; secret-tool; gdbus; ssh for a NAS; visudo before an old sudoers goes back
@@ -87,7 +91,36 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.meta
 %transfiletriggerin -- /usr /etc /boot /opt
 %{_libexecdir}/phosphor-rewind-helper trigger after </dev/null || :
 
+%post
+%systemd_post phosphor-rewind-keep.path phosphor-rewind-keep.timer
+# So it also works before the next restart.
+if [ $1 -eq 1 ] && [ -d /run/systemd/system ]; then
+    systemctl start phosphor-rewind-keep.path phosphor-rewind-keep.timer >/dev/null 2>&1 || :
+fi
+
+# 0.1.0 had no units, and rpm only switches them on for a first install.
+%triggerun -- phosphor-rewind < 0.2.0
+systemctl --no-reload preset phosphor-rewind-keep.path phosphor-rewind-keep.timer >/dev/null 2>&1 || :
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+    systemctl start phosphor-rewind-keep.path phosphor-rewind-keep.timer >/dev/null 2>&1 || :
+fi
+
+%preun
+%systemd_preun phosphor-rewind-keep.path phosphor-rewind-keep.timer
+
+%postun
+%systemd_postun phosphor-rewind-keep.path phosphor-rewind-keep.timer
+# Kept packages can be gigabytes, and are of no use without Rewind.
+if [ $1 -eq 0 ]; then
+    rm -rf %{_sharedstatedir}/phosphor-rewind/packages %{_sharedstatedir}/phosphor-rewind/kept.json || :
+fi
+
 %files
+%{_unitdir}/phosphor-rewind-keep.path
+%{_unitdir}/phosphor-rewind-keep.timer
+%{_unitdir}/phosphor-rewind-keep.service
+%{_presetdir}/50-phosphor-rewind.preset
 %license LICENSE THIRD-PARTY.md TRADEMARKS.md RESTIC-LICENSES.txt
 %doc README.md CHANGELOG.md DECISIONS.md PRIVACY.md SECURITY.md
 %{_bindir}/phosphor-rewind
@@ -106,5 +139,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.meta
 %dir %{_sharedstatedir}/phosphor-rewind
 
 %changelog
+* Tue Dec 29 2026 Dennis Walter Godowsky - 0.2.0-1
+- Undo survives a point release: replaced packages are kept, and Rocky's archive is used
 * Tue Dec 29 2026 Dennis Walter Godowsky - 0.1.0-1
 - First release

@@ -117,3 +117,20 @@ D13 made the NAS the default. In practice a new user has a USB drive or nothing,
 ### D29. Local AI uses the suite's connector (2026-12-29)
 
 `/usr/share/phosphor/tools/phosphor-rewind.json` and `phosphor-rewind call`, as Phosphor Doctor's docs/CONNECTOR.md describes, instead of looking for a socket. The socket stays only as the way to reach a window that's already open. The model may run on another PC, so answers leave out names, addresses, folders, notes and typed commands. `link on` needs a person at a keyboard.
+
+### D30. Replaced packages are kept, and Rocky's archive is the net below (2026-12-29)
+
+Replaces the limit in D19. Dennis asked that an undo survives a point release. Two ways, each covering what the other can't:
+
+- **Kept on the PC.** After every update, the packages that the last six updates replaced are fetched while the sources still have them. Works offline and for every source. rpm can't rebuild a package from installed files, and dnf deletes its downloads, so they have to be fetched again.
+- **Rocky's archive.** Rocky keeps the packages of finished point releases (`vault`, `pub`). Undoing 10.2 to 10.3 works from there even if nothing was kept. The order is kept, own sources, archive.
+
+The limit is 6 GB by default and can be changed; 5 GB always stay free, metered connections are left alone. EPEL deletes old versions the day a new one comes, so for sources outside Rocky the versions installed *now* are kept as well, before they're replaced.
+
+### D31. The archive is only Rocky's (2026-12-29)
+
+RHEL's older versions need a subscription, and AlmaLinux's archive wasn't tested. On those, kept packages still work.
+
+### D32. Units, not a running program (2026-12-29)
+
+A systemd path unit notices that rpm's database changed, a timer looks once a day. Nothing of Rewind stays running. Both are on after installing, because an undo that has to be switched on first isn't there when it's needed.

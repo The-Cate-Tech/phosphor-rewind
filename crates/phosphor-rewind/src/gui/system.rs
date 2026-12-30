@@ -11,6 +11,7 @@ use phosphor_rewind::{demo, runner};
 use rewind_core::diff::{lines, Mark};
 use rewind_core::etc::{careful, refuse, Diff, Point, Store, What};
 use rewind_core::history::{Kind, Update};
+use rewind_core::keep::{Found, Place, Shelf};
 use rewind_core::text::{count, tame, when};
 use rewind_core::undo::{self, Plan};
 use std::path::Path;
@@ -337,17 +338,22 @@ fn propose(w: &Rc<Window>, u: &Update, p: &Plan) {
     foot(&d, &bar);
     d.set_content_height(640);
     let spin = wait(&state, "Looking whether the older versions can still be had");
-    let (p1, go1, state1) = (p.clone(), go.clone(), state.clone());
+    let place = Rc::new(std::cell::Cell::new(Place::Sources));
+    let (p1, go1, state1, place1) = (p.clone(), go.clone(), state.clone(), place.clone());
     work(
-        move || if demo::on() { Ok(vec![]) } else { undo::unavailable(&p1) },
+        move || if demo::on() { Ok(Found { place: Place::Kept, gone: vec![] }) } else { Shelf::default().find(&p1) },
         move |r| {
             state1.remove(&spin);
             match r {
-                Ok(m) if m.is_empty() => go1.set_sensitive(true),
-                Ok(m) => state1.append(&text(
+                Ok(f) if f.gone.is_empty() => {
+                    state1.append(&text(f.words(), "word"));
+                    place1.set(f.place);
+                    go1.set_sensitive(true);
+                }
+                Ok(f) => state1.append(&text(
                     &format!(
-                        "This can't be undone: the software sources don't have these older versions any more.\n{}",
-                        m.iter().take(12).map(|x| tame(x)).collect::<Vec<_>>().join("\n")
+                        "This can't be undone: these aren't kept here, and no source or archive has them.\n{}",
+                        f.gone.iter().take(12).map(|x| tame(x)).collect::<Vec<_>>().join("\n")
                     ),
                     "warn",
                 )),
@@ -388,10 +394,10 @@ fn propose(w: &Rc<Window>, u: &Update, p: &Plan) {
                 gtk::glib::ControlFlow::Break
             }
         });
-        let (p2, w2, d2) = (p1.clone(), w1.clone(), d1.clone());
+        let (p2, w2, d2, at) = (p1.clone(), w1.clone(), d1.clone(), place.get());
         work(
             move || {
-                runner::undo_update(&p2, false, &|l| {
+                runner::undo_update(&p2, at, false, &|l| {
                     if !l.trim().is_empty() {
                         *PROGRESS.lock().unwrap() = l.trim().to_string();
                     }

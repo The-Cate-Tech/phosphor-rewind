@@ -8,6 +8,7 @@
 
 use rewind_core::etc::{Reason, Store};
 use rewind_core::journal::{self, Entry};
+use rewind_core::keep::{self, Place, Rules, Shelf};
 use rewind_core::{history, run, text, undo, STATE};
 use std::fs::{DirBuilder, File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
@@ -40,6 +41,15 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Rocky's archive isn't complete at every address, and dnf mentions each gap in four lines.
+fn gap(l: &str) -> bool {
+    let l = l.trim();
+    (l.contains("downloading metadata for repository 'rocky-")
+        || l.contains("download metadata for repo 'rocky-")
+        || (l.starts_with("- ") && l.contains("https://dl.rockylinux.org/")))
+        && !l.contains(".rpm")
 }
 
 /// The window may be gone; that must not stop a job halfway.
@@ -89,9 +99,27 @@ fn go(args: &[String]) -> Result<serde_json::Value, String> {
             let (before, said) = r?;
             Ok(serde_json::json!({ "worked": true, "before": before.id, "output": said }))
         }
-        ["undo-update", id, digest] => {
+        ["undo-update", id, digest, place] => {
             let _one = one_at_a_time()?;
-            undo_update(id.parse().map_err(|_| "which update?")?, digest, uid)
+            undo_update(id.parse().map_err(|_| "which update?")?, digest, Place::from(place).ok_or("which place?")?, uid)
+        }
+        // From systemd, after every update and once a day.
+        ["keep"] => tend(),
+        ["keep-rules", on, gb] => {
+            let on = match on {
+                "on" => true,
+                "off" => false,
+                _ => return Err("on or off".into()),
+            };
+            let limit_gb: u32 = gb.parse().ok().filter(|n| (1..=200).contains(n)).ok_or("the limit has to be between 1 and 200 GB")?;
+            let _one = one_at_a_time()?;
+            Shelf::default().set_rules(&Rules { on, limit_gb })?;
+            if on {
+                let _ = Command::new("systemctl").args(["start", "--no-block", "phosphor-rewind-keep.service"]).stdin(Stdio::null()).output();
+            }
+            Ok(
+                serde_json::json!({ "worked": true, "output": if on { format!("Up to {limit_gb} GB of older packages are kept") } else { "Nothing is kept any more, and what was kept is deleted".into() } }),
+            )
         }
         _ => Err("that isn't a job this helper knows".into()),
     }
@@ -113,7 +141,34 @@ fn one_at_a_time() -> Result<File, String> {
     Ok(f)
 }
 
-fn undo_update(id: i64, digest: &str, uid: u32) -> Result<serde_json::Value, String> {
+fn tend() -> Result<serde_json::Value, String> {
+    // The trigger that woke this up runs inside the update. Wait until it's over.
+    for _ in 0..720 {
+        if !keep::rpm_busy() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(5));
+    }
+    std::thread::sleep(std::time::Duration::from_secs(8));
+    if metered() {
+        say("This is a metered connection, so nothing is fetched now");
+        return Ok(serde_json::json!({ "worked": true }));
+    }
+    let _one = one_at_a_time()?;
+    let s = Shelf::default().tend(&history::read(Path::new(history::DATABASE))?, &say)?;
+    Ok(serde_json::json!({ "worked": true, "output": format!("{} kept, {}", text::count(s.packages, "package"), text::size(s.bytes)) }))
+}
+
+/// NetworkManager's answer: 1 is yes, 3 is probably.
+fn metered() -> bool {
+    let o = run::run(
+        &["busctl", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager", "Metered"],
+        std::time::Duration::from_secs(10),
+    );
+    o.is_ok_and(|o| matches!(o.out.trim(), "u 1" | "u 3"))
+}
+
+fn undo_update(id: i64, digest: &str, place: Place, uid: u32) -> Result<serde_json::Value, String> {
     let all = history::read(Path::new(history::DATABASE))?;
     let plan = undo::plan(&all, id, &undo::installed()?, &undo::running_kernel())?;
     if let Some(b) = plan.blocked.first() {
@@ -129,6 +184,7 @@ fn undo_update(id: i64, digest: &str, uid: u32) -> Result<serde_json::Value, Str
     // `replay` stops by itself when anything beyond the file would change. One "y" answers
     // its one question; a question about a new signing key gets no answer, which means no.
     let mut c = Command::new("dnf");
+    c.args(Shelf::default().options(place));
     c.args(["--setopt=install_weak_deps=False", "--comment", &format!("Phosphor Rewind: undo #{id}"), "history", "replay", &file]);
     let r = follow(c, b"y\n");
     let _ = std::fs::remove_file(&file);
@@ -150,16 +206,20 @@ fn follow(mut c: Command, answer: &[u8]) -> Result<(bool, String), String> {
         let mut all = vec![];
         for l in BufReader::new(err).split(b'\n').map_while(Result::ok) {
             let l = text::tame(String::from_utf8_lossy(&l).trim_end());
-            say(&l);
-            all.push(l);
+            if !gap(&l) {
+                say(&l);
+                all.push(l);
+            }
         }
         all
     });
     let mut all = vec![];
     for l in BufReader::new(p.stdout.take().unwrap()).split(b'\n').map_while(Result::ok) {
         let l = text::tame(String::from_utf8_lossy(&l).trim_end());
-        say(&l);
-        all.push(l);
+        if !gap(&l) {
+            say(&l);
+            all.push(l);
+        }
     }
     let ok = p.wait().map_err(|e| e.to_string())?.success();
     all.extend(e.join().unwrap_or_default());
@@ -172,11 +232,11 @@ mod tests {
     #[test]
     fn every_job_has_its_own_permission() {
         let p = include_str!("../../../data/io.github.the_cate_tech.PhosphorRewind.policy");
-        for j in ["snapshot", "restore-file", "undo-update"] {
+        for j in ["snapshot", "restore-file", "undo-update", "keep-rules"] {
             assert!(p.contains(&format!("<action id=\"io.github.the_cate_tech.PhosphorRewind.{j}\">")), "{j}");
             assert!(p.contains(&format!("exec.argv1\">{j}<")), "{j}");
         }
-        assert_eq!(p.matches("<action id=").count(), 3);
+        assert_eq!(p.matches("<action id=").count(), 4);
         assert!(!p.contains(">yes<"), "nothing runs as root without a password");
     }
 }

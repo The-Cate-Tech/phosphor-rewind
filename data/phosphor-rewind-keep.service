@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep the packages that updates replace, for Phosphor Rewind
+Documentation=man:phosphor-rewind(1)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/phosphor-rewind-helper keep
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=20
+PrivateTmp=yes

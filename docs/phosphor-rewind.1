@@ -1,4 +1,4 @@
-.TH PHOSPHOR-REWIND 1 "2026-12-29" "Phosphor Rewind 0.1.0"
+.TH PHOSPHOR-REWIND 1 "2026-12-29" "Phosphor Rewind 0.2.0"
 .SH NAME
 phosphor-rewind \- undo updates, bring back settings, and back up your files
 .SH SYNOPSIS
@@ -16,6 +16,9 @@ One update: its packages, and the settings that changed during it.
 .TP
 .BI undo " UPDATE"
 Undo an update. Shows the plan, looks whether the older versions can still be had, then asks.
+.TP
+.B keep \fR[\fBon\fR|\fBoff\fR|\fIGB\fR]
+The older packages kept on this PC, so an update can be undone after a new point release and without the internet. With a number: how many GB they may take.
 .TP
 .B points
 The moments whose settings (everything in /etc) were saved.

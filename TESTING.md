@@ -6,6 +6,27 @@ All tests below were run by Claude (Anthropic) in containers and a virtual machi
 
 `cargo fmt`, `cargo clippy -D warnings`, the unit tests, then the self-test with networking removed (`unshare -rn`), on Rocky 10. The self-test makes, damages and restores real files and a real encrypted backup in a temporary folder. CI also makes sure the terminal program links no GTK.
 
+## Done for 0.2.0 (2026-12-29)
+
+**Rocky 10.2 virtual machine**, SELinux enforcing, updated to 10.3 (252 packages). It lost its power in the middle of that update's last step, which wasn't planned:
+
+| What | Result |
+|---|---|
+| Started again on 10.3 | The update is in the timeline, marked as having reported an error |
+| Keeping older packages, by itself through systemd | 253 packages, 164 MB |
+| Undo while running the kernel that the update brought | Refused, with what to do |
+| Undo from the older kernel, with the kept packages | Undone, without needing the internet. The package list is the one from before the update. After the restart: Rocky 10.2, no failed units, no SELinux denials from Rewind |
+
+**Containers:**
+
+| What | Result |
+|---|---|
+| 10.2 with GNOME's packages (741) updated to 10.3, nothing kept, undone from Rocky's archive | Exactly the packages from before |
+| The same with 311 kept packages (749 MB) and no network at all | Exactly the packages from before |
+| Upgrade from the published 0.1.0, with systemd running | The new units are switched on |
+| `keep` on, off, a limit, a wrong limit | Works; off deletes what was kept |
+| Removing Rewind | Kept packages are deleted, saved settings stay |
+
 ## Done for 0.1.0 (2026-12-29)
 
 **Rocky 10.3 virtual machine**, SELinux enforcing, polkit with real passwords:
@@ -44,7 +65,8 @@ All tests below were run by Claude (Anthropic) in containers and a virtual machi
 - [ ] The "Choose a folder" windows (they need a desktop's file window)
 - [ ] The reminder when backups are overdue
 - [ ] KDE's wallet in place of GNOME's keyring
-- [ ] After a new Rocky point release
+- [ ] After a new Rocky point release, on a real PC
+- [ ] Keeping packages on a metered connection
 
 ## Try the window without touching anything
 

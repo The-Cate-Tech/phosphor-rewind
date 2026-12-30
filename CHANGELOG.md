@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-12-29
+
+- Undo survives a new point release. The packages an update replaces are kept on this PC: those of the last six updates, up to 6 GB. They're fetched quietly after each update, not on a metered connection, and always leave 5 GB free.
+- What isn't kept is looked for in Rocky's own archive, so an update from 10.2 to 10.3 can be undone even if nothing was kept.
+- With the packages kept, undoing works without the internet.
+- Settings has "Older packages": on or off, and how many GB. In the terminal: `phosphor-rewind keep`.
+
 ## 0.1.0 — 2026-12-29
 
 First release.

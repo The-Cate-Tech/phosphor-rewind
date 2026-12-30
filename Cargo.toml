@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/rewind-core", "crates/phosphor-rewind", "crates/phosphor-rewind-helper"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 authors = ["Dennis Walter Godowsky"]
 license = "GPL-3.0-or-later"
@@ -11,7 +11,7 @@ repository = "https://github.com/The-Cate-Tech/phosphor-rewind"
 rust-version = "1.92"
 
 [workspace.dependencies]
-rewind-core = { path = "crates/rewind-core", version = "0.1.0" }
+rewind-core = { path = "crates/rewind-core", version = "0.2.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

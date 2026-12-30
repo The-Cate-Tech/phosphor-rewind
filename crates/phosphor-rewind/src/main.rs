@@ -10,6 +10,7 @@ use phosphor_rewind::{bus, connector, log, runner, schedule, secret, selftest, B
 use rewind_core::diff::{lines, Mark};
 use rewind_core::etc::{careful, refuse, Diff, Store, What};
 use rewind_core::history::Update;
+use rewind_core::keep::Shelf;
 use rewind_core::text::{count, now, size, tame, when, wrap};
 use rewind_core::{journal, undo};
 use std::io::{BufRead, IsTerminal, Write};
@@ -23,6 +24,7 @@ Undo updates, bring back settings, and back up your files, encrypted.
   phosphor-rewind timeline [NUMBER]     what changed on this PC, newest first
   phosphor-rewind show UPDATE           one update: packages, and settings it changed
   phosphor-rewind undo UPDATE           undo an update (shows the plan, then asks)
+  phosphor-rewind keep [on|off|GB]      older packages kept on this PC for undoing
 
   phosphor-rewind points                the moments whose settings were saved
   phosphor-rewind save [NOTE]           save the settings in /etc now
@@ -73,6 +75,10 @@ fn main() -> ExitCode {
         ["show", id] => update(id).and_then(|i| show(i, json)),
         ["undo", id] => update(id).and_then(undo_it),
         ["points"] => points(),
+        ["keep"] => kept(),
+        ["keep", "off"] => done(runner::keep_rules(false, Shelf::default().rules().limit_gb, tty())),
+        ["keep", "on"] => done(runner::keep_rules(true, Shelf::default().rules().limit_gb, tty())),
+        ["keep", gb] => gb.parse().map_err(|_| "How many GB? Or on, or off".to_string()).and_then(|n| done(runner::keep_rules(true, n, tty()))),
         ["save"] => done(runner::snapshot("", tty())),
         ["save", ref note @ ..] => done(runner::snapshot(&note.join(" "), tty())),
         ["changes", p] => number(p).and_then(|p| changes(p, None)),
@@ -248,19 +254,20 @@ fn undo_it(id: i64) -> Done {
         println!("  {}  {}", tame(&s.name), s.words());
     }
     println!("\nLooking whether the older versions can still be had\u{2026}");
-    let gone = undo::unavailable(&p)?;
-    if !gone.is_empty() {
-        println!("\nThis can't be undone: the software sources don't have these any more:");
-        gone.iter().for_each(|g| println!("  {}", tame(g)));
+    let found = Shelf::default().find(&p)?;
+    if !found.gone.is_empty() {
+        println!("\nThis can't be undone: these aren't kept here, and no source or archive has them:");
+        found.gone.iter().for_each(|g| println!("  {}", tame(g)));
         return Ok(1);
     }
+    print!("\n{}", wrap(found.words(), columns(), ""));
     p.warnings.iter().for_each(|w| print!("\n{}", wrap(w, columns(), "")));
     println!();
     if !ask("Undo this update?")? {
         println!("Nothing was changed.");
         return Ok(1);
     }
-    let d = runner::undo_update(&p, true, &|l| eprintln!("  {l}"))?;
+    let d = runner::undo_update(&p, found.place, true, &|l| eprintln!("  {l}"))?;
     if !d.worked {
         eprintln!("\n{}", d.output);
         return Ok(1);
@@ -286,6 +293,26 @@ fn undo_it(id: i64) -> Done {
                 b.id
             );
         }
+    }
+    Ok(0)
+}
+
+fn kept() -> Done {
+    let (r, s) = (Shelf::default().rules(), Shelf::default().status());
+    if !r.on {
+        println!("Older packages aren't kept. Undo then depends on the internet. To keep them: phosphor-rewind keep on");
+        return Ok(0);
+    }
+    println!("{} kept, {} of at most {} GB", count(s.packages, "older package"), size(s.bytes), r.limit_gb);
+    println!(
+        "Last looked after: {}",
+        if s.time == 0 { "not yet. It happens a few minutes after an update, and once a day".into() } else { when(s.time) }
+    );
+    if !s.note.is_empty() {
+        println!("{}", s.note);
+    }
+    if !s.missing.is_empty() {
+        println!("Couldn't be had: {}", tame(&s.missing.keys().take(8).cloned().collect::<Vec<_>>().join(", ")));
     }
     Ok(0)
 }

@@ -3,6 +3,7 @@
 //! Asks for permission and starts the root helper.
 
 use crate::VERSION;
+use rewind_core::keep::Place;
 use rewind_core::undo::Plan;
 use std::io::{BufRead, BufReader, Read};
 use std::process::{Command, Stdio};
@@ -104,8 +105,12 @@ pub fn restore_file(point: u64, path: &str, terminal: bool) -> Result<Done, Stri
     helper(&["restore-file".into(), point.to_string(), path.into()], terminal, &|_| {})
 }
 
-pub fn undo_update(p: &Plan, terminal: bool, line: &dyn Fn(&str)) -> Result<Done, String> {
-    let mut d = helper(&["undo-update".into(), p.update.to_string(), p.digest()], terminal, line)?;
+pub fn keep_rules(on: bool, gb: u32, terminal: bool) -> Result<Done, String> {
+    helper(&["keep-rules".into(), if on { "on" } else { "off" }.into(), gb.to_string()], terminal, &|_| {})
+}
+
+pub fn undo_update(p: &Plan, place: Place, terminal: bool, line: &dyn Fn(&str)) -> Result<Done, String> {
+    let mut d = helper(&["undo-update".into(), p.update.to_string(), p.digest(), place.word().into()], terminal, line)?;
     if !d.worked {
         d.output = why(&d.output, p.update);
     }
@@ -127,7 +132,7 @@ fn why(out: &str, id: i64) -> String {
     }
     let missing: Vec<&str> = l.iter().filter(|l| l.contains("Cannot find rpm nevra")).filter_map(|l| l.split('"').nth(1)).collect();
     if !missing.is_empty() {
-        return format!("Nothing was changed. The software sources don't have the older version any more: {}.", missing.join(", "));
+        return format!("Nothing was changed. The older version can't be found any more: {}.", missing.join(", "));
     }
     let begun = l.iter().any(|l| l.starts_with("Running transaction") && !l.contains("check") && !l.contains("test"));
     let mut need: Vec<&str> = l.iter().filter_map(|l| l.split("problem with installed package ").nth(1)).collect();

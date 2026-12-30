@@ -8,6 +8,7 @@ pub mod diff;
 pub mod etc;
 pub mod history;
 pub mod journal;
+pub mod keep;
 pub mod run;
 pub mod text;
 pub mod undo;

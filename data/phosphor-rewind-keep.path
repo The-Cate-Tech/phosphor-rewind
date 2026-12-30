@@ -1,0 +1,8 @@
+[Unit]
+Description=Notice updates, for Phosphor Rewind
+
+[Path]
+PathChanged=/var/lib/phosphor-rewind/index.jsonl
+
+[Install]
+WantedBy=paths.target

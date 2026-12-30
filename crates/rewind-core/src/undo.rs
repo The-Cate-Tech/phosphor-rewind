@@ -211,22 +211,6 @@ impl Plan {
     }
 }
 
-/// Which wanted packages no software source offers any more. Asks as an ordinary account.
-pub fn unavailable(p: &Plan) -> Result<Vec<String>, String> {
-    let want: Vec<String> = p.steps.iter().filter_map(Step::wants).collect();
-    if want.is_empty() {
-        return Ok(vec![]);
-    }
-    let mut argv = vec!["dnf", "-q", "repoquery", "--available", "--showduplicates", "--qf", "%{name}-%{epoch}:%{version}-%{release}.%{arch}\n"];
-    argv.extend(want.iter().map(String::as_str));
-    let o = run(&argv, Duration::from_secs(240))?;
-    if !o.ok() {
-        return Err(format!("dnf couldn't look in the software sources: {}", o.reason()));
-    }
-    let have: HashSet<&str> = o.out.lines().map(str::trim).collect();
-    Ok(want.into_iter().filter(|w| !have.contains(w.as_str())).collect())
-}
-
 /// rpm's own way of comparing versions.
 pub fn newer(a: &str, b: &str) -> bool {
     fn split(v: &str) -> (u64, &str, &str) {

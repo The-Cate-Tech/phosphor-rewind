@@ -23,8 +23,9 @@
       <li>Works in a text console too, for when the desktop doesn't start</li>
     </ul>
     <p>
-      Undoing needs the older versions to still be in your software sources. If they aren't,
-      Rewind says so before anything changes. No account and no telemetry.
+      Undoing still works after a new point release: replaced packages are kept on your PC, up
+      to a size you choose, and the rest comes from Rocky's archive. If a version can't be
+      found, Rewind says so before anything changes. No account and no telemetry.
     </p>
   </description>
   <launchable type="desktop-id">io.github.the_cate_tech.PhosphorRewind.desktop</launchable>
@@ -62,6 +63,11 @@
     <color type="primary" scheme_preference="dark">#17613c</color>
   </branding>
   <releases>
+    <release version="0.2.0" date="2026-12-29">
+      <description>
+        <p>Undo now survives a new point release: replaced packages are kept on your PC, and Rocky's own archive helps out. It works without the internet too.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-29">
       <description>
         <p>First release: a timeline of updates with undo, saved system settings around every update, encrypted file backups to a drive or NAS with a monthly restore test, and the same in the terminal.</p>

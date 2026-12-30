@@ -1,0 +1,3 @@
+# Phosphor Rewind only keeps older packages if these run.
+enable phosphor-rewind-keep.path
+enable phosphor-rewind-keep.timer
