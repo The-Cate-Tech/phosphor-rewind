@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Check for updates gives a real answer.** It asked `dnf`, which silently skips the signed Phosphor repository when an ordinary account runs it, and then said "the newest". It now asks the system's package service (PackageKit, the one behind GNOME Software and KDE Discover) first and dnf only where that isn't running, and it never calls a skipped repository "the newest". With an update waiting it opens Discover on KDE and GNOME Software elsewhere.
+
 ## 0.2.0 — 2026-12-29
 
 - Undo survives a new point release. The packages an update replaces are kept on this PC: those of the last six updates, up to 6 GB. They're fetched quietly after each update, not on a metered connection, and always leave 5 GB free.
