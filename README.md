@@ -75,6 +75,8 @@ Off until you allow it: `phosphor-rewind link on`. Then Local AI, or another pro
 
 The code, documents and icon were written with Claude Opus 5.6 (Anthropic), to Dennis Godowsky's design and decisions. The tests in [TESTING.md](TESTING.md) were run by Claude in containers and a virtual machine. The app itself contains no AI.
 
+The policy for the whole suite: [AI-POLICY.md](AI-POLICY.md).
+
 ## Docs
 
 [Changelog](CHANGELOG.md), [Decisions](DECISIONS.md), [Architecture](ARCHITECTURE.md), [Privacy](PRIVACY.md), [Security](SECURITY.md), [Testing](TESTING.md), [Licensing](LICENSING.md), [Roadmap](ROADMAP.md), [Open questions](OPEN-QUESTIONS.md)
