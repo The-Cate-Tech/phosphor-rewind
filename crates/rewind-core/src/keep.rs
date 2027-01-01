@@ -94,10 +94,11 @@ impl Found {
     }
 }
 
-/// `10.3` on Rocky. Others have no archive that Rewind knows.
+/// `10.3` on Rocky, and on a system that says it's built from Rocky's packages, such as Phosphor OS.
+/// Others have no archive that Rewind knows.
 pub fn rocky(os_release: &str) -> Option<(u32, u32)> {
     let get = |k: &str| os_release.lines().find_map(|l| l.strip_prefix(k)).map(|v| v.trim_matches('"').to_string());
-    if get("ID=")? != "rocky" {
+    if get("ID=")? != "rocky" && !get("ID_LIKE=").is_some_and(|l| l.split_whitespace().any(|w| w == "rocky")) {
         return None;
     }
     let v = get("VERSION_ID=")?;
@@ -406,6 +407,8 @@ mod tests {
     fn knows_rocky() {
         assert_eq!(rocky("NAME=\"Rocky Linux\"\nID=\"rocky\"\nVERSION_ID=\"10.3\"\n"), Some((10, 3)));
         assert_eq!(rocky("ID=\"almalinux\"\nVERSION_ID=\"10.3\"\n"), None);
+        assert_eq!(rocky("ID=\"almalinux\"\nID_LIKE=\"rhel centos fedora\"\nVERSION_ID=\"10.3\"\n"), None);
+        assert_eq!(rocky("ID=\"phosphor-os\"\nID_LIKE=\"rocky rhel centos fedora\"\nVERSION_ID=\"10.3\"\n"), Some((10, 3)));
         assert_eq!(rocky("ID=rocky\nVERSION_ID=10\n"), None);
     }
 

@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 /// Taking one of these away would leave a PC that can't repair itself.
-const KEEP: [&str; 14] = [
+const KEEP: [&str; 15] = [
     "dnf",
     "rpm",
     "systemd",
@@ -22,6 +22,7 @@ const KEEP: [&str; 14] = [
     "coreutils",
     "rocky-release",
     "redhat-release",
+    "phosphor-os-release",
     "selinux-policy-targeted",
     "NetworkManager",
     "python3",

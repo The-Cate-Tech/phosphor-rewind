@@ -79,3 +79,10 @@ By Claude, in a cloud container. Dennis has not tested it.
 - Tested: its unit tests for reading PackageKit's and dnf's answers pass.
 - Tested with Phosphor Mic, not with Phosphor Rewind: the two commands themselves, on Rocky 10.3 as an ordinary account with a signed test repository offering a newer version. `pkcon -p get-updates` reported it; `dnf -q --assumeno check-update` exited with 0 and reported nothing.
 - Not tested: the button clicked in Phosphor Rewind's window; opening Discover on KDE; Fedora. No RPM was built from this change.
+
+## Systems built from Rocky, after the change of 2027-01-01 (not released)
+
+By Claude, in a Rocky 10.3 container. Dennis has not tested it.
+
+- Tested: formatting, lint and all unit tests pass, with new ones for a system that calls itself `phosphor-os` with `ID_LIKE="rocky rhel centos fedora"`, and for AlmaLinux, which is still not taken for Rocky.
+- Not tested: undoing a real update on such a system, AlmaLinux, Bazzite. No RPM was built from this change.

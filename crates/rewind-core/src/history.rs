@@ -117,6 +117,7 @@ impl Update {
             ("systemd", &["systemd"][..]),
             ("firmware", &["linux-firmware"][..]),
             ("Rocky Linux", &["rocky-release"][..]),
+            ("Phosphor OS", &["phosphor-os-release"][..]),
         ] {
             if let Some(c) = find(names) {
                 let v = c.new.as_deref().or(c.old.as_deref()).map(short).unwrap_or("");

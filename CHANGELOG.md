@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Check for updates gives a real answer.** It asked `dnf`, which silently skips the signed Phosphor repository when an ordinary account runs it, and then said "the newest". It now asks the system's package service (PackageKit, the one behind GNOME Software and KDE Discover) first and dnf only where that isn't running, and it never calls a skipped repository "the newest". With an update waiting it opens Discover on KDE and GNOME Software elsewhere.
+- **Works on systems built from Rocky 10.** Rewind looked only for the name "rocky", so on a Rocky-based system with its own name, such as the planned Phosphor OS, it didn't look in Rocky's archive for older packages. It now also accepts a system whose `ID_LIKE` names Rocky. That system's release package is never undone, as with Rocky's.
 
 ## 0.2.0 — 2026-12-29
 
