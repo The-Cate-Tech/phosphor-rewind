@@ -11,7 +11,7 @@ Any update or change on the PC can be undone, and your files are backed up encry
 | 0.1 | First release: undo updates, saved settings, file backups with proof. RPM for Rocky/RHEL 10. |
 | 0.2 (now) | Undo survives a point release: replaced packages are kept, and Rocky's archive is used. |
 | 0.3+ | The "Later" list, one item at a time, each with its own decision entry. |
-| 1.0 | Feature-complete for the end goal, tested on Petra and clean installs, docs current. |
+| 1.0 | Feature-complete for the end goal, tested on a real PC and clean installs, docs current. |
 
 ## Later
 
