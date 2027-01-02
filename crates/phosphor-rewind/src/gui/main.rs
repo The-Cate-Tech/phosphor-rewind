@@ -8,6 +8,7 @@ mod files;
 mod setup;
 mod system;
 mod theme;
+mod update_check;
 mod window;
 
 use adw::prelude::*;

@@ -3,7 +3,9 @@
 #
 # RPM for RHEL 10 / Rocky 10 / AlmaLinux 10. Built offline from the vendored
 # tarball, which carries this spec:
-#   rpmbuild -ta phosphor-rewind-0.2.0-vendored.tar.gz
+#   rpmbuild -ta phosphor-rewind-0.2.1-vendored.tar.gz
+# A package names the computer that built it; this says none.
+%global _buildhost localhost
 %global debug_package %{nil}
 # restic is carried; EPEL's own package must stay installable next to this one.
 %global _build_id_links none
@@ -14,7 +16,7 @@
 %global __requires_exclude_from ^%{_libexecdir}/phosphor-rewind-window$
 
 Name:           phosphor-rewind
-Version:        0.2.0
+Version:        0.2.1
 Release:        1%{?dist}
 Summary:        Undo updates, bring back settings, and back up your files, encrypted
 # The first part is Rewind with its Rust crates (THIRD-PARTY.md), the second is restic
@@ -139,6 +141,10 @@ fi
 %dir %{_sharedstatedir}/phosphor-rewind
 
 %changelog
+* Fri Jan 01 2027 Dennis Walter Godowsky - 0.2.1-1
+- Check for updates gives a real answer
+- Works on systems built from Rocky 10
+
 * Tue Dec 29 2026 Dennis Walter Godowsky - 0.2.0-1
 - Undo survives a point release: replaced packages are kept, and Rocky's archive is used
 * Tue Dec 29 2026 Dennis Walter Godowsky - 0.1.0-1

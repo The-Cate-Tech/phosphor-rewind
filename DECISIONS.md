@@ -142,3 +142,7 @@ The suite's rule since 2026-12-30; the evidence and the options that were turned
 ### D34. Systems built from Rocky use Rocky's archive (2027-01-01)
 
 Adds to D31. Rewind asked for `ID=rocky` in /etc/os-release. A system made of Rocky's own packages under another name, such as the planned Phosphor OS, has the same older packages in the same archive, and wasn't shown them. Now `ID_LIKE` naming `rocky` counts too. What comes from the archive is still checked against the signing keys on the PC. `phosphor-os-release` joins the packages that an undo leaves alone, like `rocky-release`.
+
+### D35. Check for updates reads the words, not the exit code (2027-01-01)
+
+The suite's rule as first written believed PackageKit's exit code. Phosphor Local AI 0.21.0 measured both programs on Rocky 10.3 and Fedora 45: `pkcon` ends with 0 when its service is gone, and with 5 both for "no updates" and for a repository it couldn't read; `dnf -q` doesn't print "Ignoring repositories"; dnf 5 marks trouble with `>>>` and names no repository. So the words are read too, `-q` is gone, and anything that isn't a clear answer is "couldn't check". The recorded answers are in the tests.
